@@ -30,16 +30,6 @@ Robotics 🤖 · Cognitive architectures 🧠 · Robot software 🖥️ · Artif
   </picture>
 </p>
 
-### 📈 Contributions
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/contributions-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/contributions-light.svg" />
-    <img src="assets/contributions-light.svg" alt="GitHub contribution heatmap and streaks over the last 12 months" width="820" />
-  </picture>
-</p>
-
 ## 🏢 Organizations & Open Source
 
 I build and maintain open-source robotics and AI software across these organizations. Only the repositories I own or maintain are included in the cards and stats.

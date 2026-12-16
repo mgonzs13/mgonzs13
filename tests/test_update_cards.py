@@ -4,51 +4,12 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import update_cards as cards  # noqa: E402
-
-
-CONTRIB_HTML = """
-<table>
-  <tbody>
-    <tr>
-      <td class="ContributionCalendar-day" data-date="2026-12-14" id="contribution-day-component-0-0" data-level="1"></td>
-      <td class="ContributionCalendar-day" data-date="2026-12-15" id="contribution-day-component-0-1" data-level="0"></td>
-      <td class="ContributionCalendar-day" data-date="2026-12-16" id="contribution-day-component-0-2" data-level="4"></td>
-    </tr>
-  </tbody>
-</table>
-<tool-tip for="contribution-day-component-0-0">3 contributions on December 14th.</tool-tip>
-<tool-tip for="contribution-day-component-0-1">No contributions on December 15th.</tool-tip>
-<tool-tip for="contribution-day-component-0-2">1 contribution on December 16th.</tool-tip>
-"""
-
-
-LONGER_CONTRIB_HTML = """
-<td class="ContributionCalendar-day" data-date="2026-12-10" id="d0" data-level="1"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-11" id="d1" data-level="2"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-12" id="d2" data-level="0"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-13" id="d3" data-level="2"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-14" id="d4" data-level="3"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-15" id="d5" data-level="0"></td>
-<td class="ContributionCalendar-day" data-date="2026-12-16" id="d6" data-level="4"></td>
-<tool-tip for="d0">1 contribution on December 10th.</tool-tip>
-<tool-tip for="d1">2 contributions on December 11th.</tool-tip>
-<tool-tip for="d2">No contributions on December 12th.</tool-tip>
-<tool-tip for="d3">3 contributions on December 13th.</tool-tip>
-<tool-tip for="d4">4 contributions on December 14th.</tool-tip>
-<tool-tip for="d5">No contributions on December 15th.</tool-tip>
-<tool-tip for="d6">5 contributions on December 16th.</tool-tip>
-"""
-
-
-def make_contribution_days() -> list[dict]:
-    return cards.parse_contributions_html(LONGER_CONTRIB_HTML)
 
 
 def svg_text(svg: str) -> str:
@@ -84,48 +45,6 @@ class AggregateTests(unittest.TestCase):
 
     def test_top_languages_handles_no_data(self) -> None:
         self.assertEqual(cards.top_languages([], limit=6), [])
-
-
-class ContributionParsingTests(unittest.TestCase):
-    def test_parse_contributions_html_reads_dates_levels_and_counts(self) -> None:
-        self.assertEqual(
-            cards.parse_contributions_html(CONTRIB_HTML),
-            [
-                {"date": "2026-12-14", "count": 3, "level": 1},
-                {"date": "2026-12-15", "count": 0, "level": 0},
-                {"date": "2026-12-16", "count": 1, "level": 4},
-            ],
-        )
-
-    def test_summarize_contributions_computes_totals_streaks_and_best_day(self) -> None:
-        summary = cards.summarize_contributions(
-            make_contribution_days(), today=date(2026, 12, 16)
-        )
-
-        self.assertEqual(summary["total"], 15)
-        self.assertEqual(summary["active_days"], 5)
-        self.assertEqual(summary["current_streak"], 1)
-        self.assertEqual(summary["longest_streak"], 2)
-        self.assertEqual(summary["best_day"], {"date": "2026-12-16", "count": 5})
-
-    def test_current_streak_continues_from_yesterday_when_today_is_zero(self) -> None:
-        # Today (Dec 15) is still quiet, but Dec 13-14 form an unbroken streak.
-        summary = cards.summarize_contributions(
-            make_contribution_days(), today=date(2026, 12, 15)
-        )
-        self.assertEqual(summary["current_streak"], 2)
-
-    def test_current_streak_is_zero_when_today_and_yesterday_are_quiet(self) -> None:
-        # Dec 15 and Dec 16 are zero; only Dec 14 has work.
-        days = [
-            {"date": "2026-12-14", "count": 3, "level": 1},
-            {"date": "2026-12-15", "count": 0, "level": 0},
-            {"date": "2026-12-16", "count": 0, "level": 0},
-        ]
-
-        summary = cards.summarize_contributions(days, today=date(2026, 12, 16))
-
-        self.assertEqual(summary["current_streak"], 0)
 
 
 class SvgRenderingTests(unittest.TestCase):
@@ -193,22 +112,6 @@ class SvgRenderingTests(unittest.TestCase):
         self.assertIn("Ultralytics YOLO models for ROS 2.", text)
         self.assertIn("data:image/png;base64,AAAA", svg)
         ET.fromstring(cards.render_org_card_svg(org_data, "dark"))
-
-    def test_render_contributions_svg_is_valid_and_contains_days_and_metrics(self) -> None:
-        summary = cards.summarize_contributions(
-            make_contribution_days(), today=date(2026, 12, 16)
-        )
-
-        svg = cards.render_contributions_svg(summary, "light")
-        text = svg_text(svg)
-
-        self.assertIn("Contributions", text)
-        self.assertIn("Current Streak", text)
-        self.assertIn("Longest Streak", text)
-        self.assertIn("2026-12-16", text)
-        self.assertIn("5 contributions", text)
-        ET.fromstring(cards.render_contributions_svg(summary, "dark"))
-
 
 class UpdateCardsTests(unittest.TestCase):
     class FakeClient:
@@ -279,9 +182,6 @@ class UpdateCardsTests(unittest.TestCase):
             }
             return data.get((owner, name), {})
 
-        def get_contributions_html(self, username: str) -> str:
-            return CONTRIB_HTML
-
         def get_org_avatar(self, org: str) -> bytes:
             return b"\x89PNG\r\n\x1a\n"
 
@@ -302,7 +202,6 @@ class UpdateCardsTests(unittest.TestCase):
                 client,
                 self.config(),
                 out_dir,
-                today=date(2026, 12, 16),
             )
 
             expected = {
@@ -310,8 +209,6 @@ class UpdateCardsTests(unittest.TestCase):
                 "stats-dark.svg",
                 "languages-light.svg",
                 "languages-dark.svg",
-                "contributions-light.svg",
-                "contributions-dark.svg",
                 "org-ai4ros-light.svg",
                 "org-ai4ros-dark.svg",
                 "org-omniplanning-light.svg",
@@ -364,7 +261,7 @@ class UpdateCardsTests(unittest.TestCase):
         config = {"username": "mgonzs13", "organizations": {"AI4ROS": ["ghost_repo"]}}
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "ghost_repo"):
-                cards.update_cards(client, config, Path(tmp), today=date(2026, 12, 16))
+                cards.update_cards(client, config, Path(tmp))
 
 
 if __name__ == "__main__":

@@ -16,8 +16,6 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, timedelta
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
@@ -188,122 +186,6 @@ def top_languages(language_maps: list[dict[str, Any]], limit: int = 6) -> list[d
         }
         for name, byte_count in ordered[:limit]
     ]
-
-
-class _ContributionParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.cells: dict[str, dict[str, Any]] = {}
-        self.tooltips: dict[str, str] = {}
-        self._tooltip_for: str | None = None
-        self._tooltip_chunks: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = dict(attrs)
-        if tag == "td":
-            classes = (attributes.get("class") or "").split()
-            date_value = attributes.get("data-date")
-            if "ContributionCalendar-day" in classes and date_value:
-                cell_id = attributes.get("id") or f"cell-{len(self.cells)}"
-                try:
-                    level = int(attributes.get("data-level") or 0)
-                except ValueError:
-                    level = 0
-                self.cells[cell_id] = {"date": date_value, "level": level}
-        elif tag == "tool-tip":
-            self._tooltip_for = attributes.get("for")
-            self._tooltip_chunks = []
-
-    def handle_data(self, data: str) -> None:
-        if self._tooltip_for is not None:
-            self._tooltip_chunks.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "tool-tip" and self._tooltip_for is not None:
-            self.tooltips[self._tooltip_for] = "".join(self._tooltip_chunks).strip()
-            self._tooltip_for = None
-            self._tooltip_chunks = []
-
-
-def _parse_tooltip_count(tooltip: str) -> int:
-    match = re.search(r"([\d,]+)\s+contributions?", tooltip, re.IGNORECASE)
-    if match:
-        return int(match.group(1).replace(",", ""))
-    return 0
-
-
-def parse_contributions_html(html: str) -> list[dict[str, Any]]:
-    """Parse GitHub's public contribution-calendar HTML fragment."""
-    parser = _ContributionParser()
-    parser.feed(html)
-    days: list[dict[str, Any]] = []
-    for cell_id, cell in parser.cells.items():
-        tooltip = parser.tooltips.get(cell_id, "")
-        days.append(
-            {
-                "date": cell["date"],
-                "count": _parse_tooltip_count(tooltip),
-                "level": cell["level"],
-            }
-        )
-    days.sort(key=lambda item: item["date"])
-    return days
-
-
-def summarize_contributions(
-    days: list[dict[str, Any]], today: date | None = None
-) -> dict[str, Any]:
-    """Compute totals, streaks and best day from parsed contribution days."""
-    today = today or date.today()
-    today_iso = today.isoformat()
-    filtered = sorted(
-        (day for day in days if day["date"] <= today_iso),
-        key=lambda item: item["date"],
-    )
-    counts_by_date = {day["date"]: int(day["count"]) for day in filtered}
-
-    total = sum(counts_by_date.values())
-    active_days = sum(1 for count in counts_by_date.values() if count > 0)
-
-    longest_streak = 0
-    running = 0
-    previous_date: date | None = None
-    for day in filtered:
-        current = date.fromisoformat(day["date"])
-        count = int(day["count"])
-        if count > 0:
-            if previous_date is not None and current - previous_date == timedelta(days=1):
-                running += 1
-            else:
-                running = 1
-            longest_streak = max(longest_streak, running)
-        else:
-            running = 0
-        previous_date = current
-
-    cursor = today
-    if counts_by_date.get(today_iso, 0) == 0:
-        cursor = today - timedelta(days=1)
-    current_streak = 0
-    while counts_by_date.get(cursor.isoformat(), 0) > 0:
-        current_streak += 1
-        cursor -= timedelta(days=1)
-
-    active = [day for day in filtered if int(day["count"]) > 0]
-    if active:
-        best = max(active, key=lambda item: (int(item["count"]), item["date"]))
-        best_day = {"date": best["date"], "count": int(best["count"])}
-    else:
-        best_day = None
-
-    return {
-        "total": total,
-        "active_days": active_days,
-        "current_streak": current_streak,
-        "longest_streak": longest_streak,
-        "best_day": best_day,
-        "days": filtered,
-    }
 
 
 def _open_svg(width: int, height: int, title: str, description: str) -> list[str]:
@@ -647,142 +529,6 @@ def render_org_card_svg(org_data: dict[str, Any], theme_name: str) -> str:
     return "\n".join(parts)
 
 
-def _short_date(iso_date: str) -> str:
-    parsed = date.fromisoformat(iso_date)
-    return f"{parsed.strftime('%b')} {parsed.day}, {parsed.year}"
-
-
-def render_contributions_svg(
-    summary: dict[str, Any], theme_name: str, username: str = "mgonzs13"
-) -> str:
-    theme = _theme(theme_name)
-    width = 820
-    days = summary.get("days", [])
-
-    if not days:
-        height = 210
-        parts = _open_svg(
-            width, height, "Contributions", "GitHub contributions over the last 12 months."
-        )
-        parts.append(
-            f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="16" '
-            f'fill="{theme["bg"]}" stroke="{theme["border"]}"/>'
-        )
-        parts.extend(
-            _header(
-                "Contributions",
-                "Last 12 months of public activity",
-                theme,
-                width,
-                username,
-            )
-        )
-        parts.append(
-            f'<text x="28" y="112" font-size="14" fill="{theme["muted"]}">'
-            "No contribution data available yet.</text>"
-        )
-        parts.append("</g></svg>")
-        return "\n".join(parts)
-
-    grid_x, grid_y = 56, 148
-    first_day = date.fromisoformat(days[0]["date"])
-    last_day = date.fromisoformat(days[-1]["date"])
-    start_sunday = first_day - timedelta(days=(first_day.weekday() + 1) % 7)
-    weeks = max(1, ((last_day - start_sunday).days // 7) + 1)
-    step = min(14, max(8, (width - grid_x - 24) // weeks))
-    cell = max(5, step - 3)
-    height = grid_y + 7 * step + 40
-
-    parts = _open_svg(
-        width,
-        height,
-        "Contributions",
-        "GitHub contribution heatmap and streaks over the last 12 months.",
-    )
-    parts.append(
-        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="16" '
-        f'fill="{theme["bg"]}" stroke="{theme["border"]}"/>'
-    )
-    parts.extend(
-        _header(
-            "Contributions",
-            "Last 12 months of public activity",
-            theme,
-            width,
-            username,
-        )
-    )
-
-    best_day = summary.get("best_day")
-    if best_day:
-        best_value = f'{format_int(best_day["count"])} on {_short_date(best_day["date"])}'
-    else:
-        best_value = "—"
-    metrics = [
-        ("Total Contributions", format_int(summary.get("total", 0))),
-        ("Current Streak", f'{summary.get("current_streak", 0)} days'),
-        ("Longest Streak", f'{summary.get("longest_streak", 0)} days'),
-        ("Best Day", best_value),
-    ]
-    for index, (label, value) in enumerate(metrics):
-        x = 28 + index * 191
-        parts.append(
-            f'<text x="{x}" y="94" font-size="11" fill="{theme["muted"]}">{_esc(label)}</text>'
-        )
-        value_size = 20 if index < 3 else 14
-        parts.append(
-            f'<text x="{x}" y="118" font-size="{value_size}" font-weight="700" '
-            f'fill="{theme["text"]}">{_esc(value)}</text>'
-        )
-
-    for label, row in (("Mon", 1), ("Wed", 3), ("Fri", 5)):
-        y = grid_y + row * step + cell - 2
-        parts.append(
-            f'<text x="{grid_x - 10}" y="{y}" text-anchor="end" font-size="10" '
-            f'fill="{theme["muted"]}">{label}</text>'
-        )
-
-    for day in days:
-        parsed = date.fromisoformat(day["date"])
-        row = (parsed.weekday() + 1) % 7
-        column = (parsed - start_sunday).days // 7
-        x = grid_x + column * step
-        y = grid_y + row * step
-        level = max(0, min(4, int(day.get("level", 0))))
-        count = int(day.get("count", 0))
-        if count == 0:
-            tooltip = f"No contributions on {day['date']}"
-        elif count == 1:
-            tooltip = f"1 contribution on {day['date']}"
-        else:
-            tooltip = f"{format_int(count)} contributions on {day['date']}"
-        parts.append(
-            f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" '
-            f'fill="{theme["levels"][level]}"><title>{_esc(tooltip)}</title></rect>'
-        )
-
-    legend_y = grid_y + 7 * step + 14
-    parts.append(
-        f'<text x="{grid_x}" y="{legend_y + cell - 2}" font-size="10" '
-        f'fill="{theme["muted"]}">Less</text>'
-    )
-    legend_x = grid_x + 32
-    for level in range(5):
-        x = legend_x + level * (cell + 3)
-        parts.append(
-            f'<rect x="{x}" y="{legend_y}" width="{cell}" height="{cell}" rx="2" '
-            f'fill="{theme["levels"][level]}"/>'
-        )
-    more_x = legend_x + 5 * (cell + 3) + 4
-    parts.append(
-        f'<text x="{more_x}" y="{legend_y + cell - 2}" font-size="10" '
-        f'fill="{theme["muted"]}">More</text>'
-    )
-
-    parts.append("</g></svg>")
-    return "\n".join(parts)
-
-
 class GitHubClient:
     def __init__(
         self,
@@ -841,10 +587,6 @@ class GitHubClient:
     def get_languages(self, owner: str, name: str) -> dict[str, int]:
         return self._get_json(f"{self.api_base}/repos/{owner}/{name}/languages")
 
-    def get_contributions_html(self, username: str) -> str:
-        url = f"{self.web_base}/users/{username}/contributions"
-        return self._fetch(url, authenticated=False).decode("utf-8", errors="replace")
-
 
 def load_config(path: str | Path) -> dict[str, Any]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -854,7 +596,6 @@ def update_cards(
     client: Any,
     config: dict[str, Any],
     out_dir: str | Path,
-    today: date | None = None,
 ) -> dict[str, Any]:
     username = config["username"]
     organizations = config.get("organizations", {})
@@ -939,11 +680,6 @@ def update_cards(
     stats["followers"] = int(user.get("followers", 0))
     languages = top_languages(language_maps, limit=int(config.get("top_languages", 6)))
 
-    contributions_html = client.get_contributions_html(username)
-    contribution_summary = summarize_contributions(
-        parse_contributions_html(contributions_html), today=today
-    )
-
     destination = Path(out_dir)
     destination.mkdir(parents=True, exist_ok=True)
     for theme in ("light", "dark"):
@@ -956,10 +692,6 @@ def update_cards(
             ),
             encoding="utf-8",
         )
-        (destination / f"contributions-{theme}.svg").write_text(
-            render_contributions_svg(contribution_summary, theme, username=username),
-            encoding="utf-8",
-        )
         for org_card in org_cards:
             slug = org_slug(org_card["display_name"])
             (destination / f"org-{slug}-{theme}.svg").write_text(
@@ -969,11 +701,6 @@ def update_cards(
     return {
         "stats": stats,
         "languages": languages,
-        "contributions": {
-            key: value
-            for key, value in contribution_summary.items()
-            if key != "days"
-        },
         "organizations": [
             {
                 "login": org_card["login"],
@@ -1012,11 +739,10 @@ def main(argv: list[str] | None = None) -> int:
     result = update_cards(client, config, args.out_dir)
 
     stats = result["stats"]
-    contributions = result["contributions"]
     print(
         "Updated cards: "
         f"{stats['repos']} repos, {stats['stars']} stars, {stats['forks']} forks, "
-        f"{stats['followers']} followers, {contributions['total']} contributions."
+        f"{stats['followers']} followers."
     )
     print("Top languages: " + ", ".join(lang["name"] for lang in result["languages"]))
     return 0
