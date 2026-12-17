@@ -22,7 +22,7 @@ class AggregateTests(unittest.TestCase):
         repos = [
             {"full_name": "mgonzs13/ros2_rover", "stargazers_count": 97, "forks_count": 24},
             {"full_name": "AI4ROS/yolo_ros", "stargazers_count": 1172, "forks_count": 280},
-            {"full_name": "OmniPlannig/omni_plan", "stargazers_count": 16, "forks_count": 1},
+            {"full_name": "OmniPlanning/omni_plan", "stargazers_count": 16, "forks_count": 1},
         ]
 
         stats = cards.aggregate_repo_stats(repos)
@@ -159,11 +159,11 @@ class UpdateCardsTests(unittest.TestCase):
                         "fork": False,
                     },
                 ]
-            if org == "OmniPlannig":
+            if org == "OmniPlanning":
                 return [
                     {
                         "name": "omni_plan",
-                        "full_name": "OmniPlannig/omni_plan",
+                        "full_name": "OmniPlanning/omni_plan",
                         "stargazers_count": 16,
                         "forks_count": 1,
                         "fork": False,
@@ -178,7 +178,7 @@ class UpdateCardsTests(unittest.TestCase):
             data = {
                 ("mgonzs13", "ros2_rover"): {"Python": 500},
                 ("AI4ROS", "yolo_ros"): {"C++": 900, "Python": 100},
-                ("OmniPlannig", "omni_plan"): {"Python": 200},
+                ("OmniPlanning", "omni_plan"): {"Python": 200},
             }
             return data.get((owner, name), {})
 
@@ -190,7 +190,7 @@ class UpdateCardsTests(unittest.TestCase):
             "username": "mgonzs13",
             "organizations": {
                 "AI4ROS": ["yolo_ros"],
-                "OmniPlannig": ["omni_plan"],
+                "OmniPlanning": ["omni_plan"],
             },
         }
 
@@ -237,7 +237,7 @@ class UpdateCardsTests(unittest.TestCase):
                 sorted(client.language_requests),
                 [
                     ("AI4ROS", "yolo_ros"),
-                    ("OmniPlannig", "omni_plan"),
+                    ("OmniPlanning", "omni_plan"),
                     ("mgonzs13", "ros2_rover"),
                 ],
             )

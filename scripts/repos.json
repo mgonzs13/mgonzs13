@@ -10,14 +10,8 @@
       "audio_common",
       "piper_ros"
     ],
-    "OmniPlannig": [
-      "omni_plan"
-    ],
-    "uleroboticsgroup": [
-      "yasmin"
-    ],
-    "QAXON-rmw": [
-      "rmw_qaxon"
-    ]
+    "OmniPlanning": ["omni_plan"],
+    "uleroboticsgroup": ["yasmin"],
+    "QAXON-rmw": ["rmw_qaxon"]
   }
 }

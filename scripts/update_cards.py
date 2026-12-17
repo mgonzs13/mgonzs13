@@ -45,12 +45,12 @@ LANGUAGE_COLORS = {
 }
 
 ORG_DISPLAY_NAMES = {
-    "OmniPlannig": "OmniPlanning",
+    "OmniPlanning": "OmniPlanning",
 }
 
 ORG_TAGLINES = {
     "AI4ROS": "ROS 2 packages bringing modern perception, speech, and LLM capabilities to robots.",
-    "OmniPlannig": "Task planning and execution for ROS 2, extensible with plugins for planners and knowledge sources.",
+    "OmniPlanning": "Task planning and execution for ROS 2, extensible with plugins for planners and knowledge sources.",
     "uleroboticsgroup": "Robotics group at the University of León, home of YASMIN and open-source robotics tools.",
     "VAULT-Localization": "Outdoor localization for ROS 2 fusing Visual SLAM, GNSS/RTK, IMU, and visual odometry.",
     "QAXON-rmw": "High-performance ROS 2 middleware with a Rust transport core and quantum-safe key establishment.",
@@ -58,7 +58,7 @@ ORG_TAGLINES = {
 
 ORG_ACCENTS = {
     "AI4ROS": {"light": "#0969da", "dark": "#58a6ff"},
-    "OmniPlannig": {"light": "#8250df", "dark": "#bc8cff"},
+    "OmniPlanning": {"light": "#8250df", "dark": "#bc8cff"},
     "uleroboticsgroup": {"light": "#1a7f37", "dark": "#3fb950"},
     "VAULT-Localization": {"light": "#0b7285", "dark": "#39c5cf"},
     "QAXON-rmw": {"light": "#bc4c00", "dark": "#f0883e"},
@@ -66,9 +66,9 @@ ORG_ACCENTS = {
 
 REPO_DESCRIPTION_OVERRIDES = {
     "AI4ROS/chatbot_ros": "Voice assistant for ROS 2 combining speech, LLM reasoning, and text-to-speech.",
-    "OmniPlannig/omni_plan_llm": "LLM integration for OmniPlan.",
-    "OmniPlannig/omni_plan_pyrobosim": "OmniPlan integration with pyrobosim for restaurant and warehouse domains.",
-    "OmniPlannig/omni_plan_knowledge_planner_experiments": "Experiments comparing 14 task planners across knowledge backends.",
+    "OmniPlanning/omni_plan_llm": "LLM integration for OmniPlan.",
+    "OmniPlanning/omni_plan_pyrobosim": "OmniPlan integration with pyrobosim for restaurant and warehouse domains.",
+    "OmniPlanning/omni_plan_knowledge_planner_experiments": "Experiments comparing 14 task planners across knowledge backends.",
     "uleroboticsgroup/yasmin": "C++ and Python library for building robot behaviors with finite state machines in ROS 2.",
     "VAULT-Localization/VAULT": "Outdoor localization kit for ROS 2 fusing Visual SLAM, GNSS/RTK, IMU, and visual odometry.",
     "QAXON-rmw/rmw_qaxon": "High-performance ROS 2 middleware with a Rust transport core and quantum-safe key establishment.",

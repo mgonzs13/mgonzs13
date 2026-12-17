@@ -47,7 +47,7 @@ I build and maintain open-source robotics and AI software across these organizat
 **Repositories:** [yolo_ros](https://github.com/AI4ROS/yolo_ros) · [llama_ros](https://github.com/AI4ROS/llama_ros) · [whisper_ros](https://github.com/AI4ROS/whisper_ros) · [chatbot_ros](https://github.com/AI4ROS/chatbot_ros) · [audio_common](https://github.com/AI4ROS/audio_common) · [piper_ros](https://github.com/AI4ROS/piper_ros)
 
 <p align="center">
-  <a href="https://github.com/OmniPlannig">
+  <a href="https://github.com/OmniPlanning">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/org-omniplanning-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="assets/org-omniplanning-light.svg" />
@@ -56,7 +56,7 @@ I build and maintain open-source robotics and AI software across these organizat
   </a>
 </p>
 
-**Repositories:** [omni_plan](https://github.com/OmniPlannig/omni_plan)
+**Repositories:** [omni_plan](https://github.com/OmniPlanning/omni_plan)
 
 <p align="center">
   <a href="https://github.com/uleroboticsgroup">
