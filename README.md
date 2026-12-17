@@ -68,7 +68,7 @@ I build and maintain open-source robotics and AI software across these organizat
   </a>
 </p>
 
-**Repositories:** [yasmin](https://github.com/uleroboticsgroup/yasmin)
+**Repositories:** [yasmin](https://github.com/uleroboticsgroup/yasmin) · [simple_node](https://github.com/uleroboticsgroup/simple_node)
 
 <p align="center">
   <a href="https://github.com/QAXON-rmw">
